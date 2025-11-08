@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Колесо фортуны (v14 - Title)</title>
+    <style>
+        /* --- 1. Жалпы стильдер (Dark Theme & iPhone) --- */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #1c1c1e;
+            color: #f5f5f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+            box-sizing: border-box;
+            overflow-x: hidden;
+        }
+        
+        /* --- (v14 ЖАҢА) "ОПИСАНИЕ" / ТАҚЫРЫП --- */
+        .description-container {
+            width: 100%;
+            max-width: 320px;
+            margin-bottom: 20px;
+        }
+        #descriptionInput {
+            width: 100%;
+            background-color: #2c2c2e; /* Фон */
+            color: #fff; /* Мәтін */
+            border: 1px solid #3a3a3c;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 18px;
+            font-weight: 500;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        #descriptionInput::placeholder {
+            color: #8e8e93;
+        }
+        /* --- (v14) СОҢЫ --- */
+
+        /* --- 2. Дөңгелек (v11) --- */
+        .wheel-container {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            margin-bottom: 25px;
+        }
+        #wheelCanvas { width: 100%; height: 100%; transition: transform 6s cubic-bezier(0.2, 0.8, 0.2, 1); border-radius: 50%; }
+        .ticker {
+            position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+            border-left: 15px solid transparent; border-right: 15px solid transparent;
+            border-top: 25px solid #ff453a; z-index: 10;
+        }
+
+        /* --- 3. Басқару батырмалары --- */
+        .controls {
+            width: 100%; max-width: 320px; display: flex;
+            justify-content: center; gap: 10px; margin-bottom: 20px;
+        }
+        .control-button {
+            padding: 15px 0; font-size: 20px; font-weight: bold; color: #fff;
+            border: none; border-radius: 12px; cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .control-button:active { transform: scale(0.95); }
+        #spinButton { background-color: #0a84ff; flex-grow: 3; }
+        #spinButton:disabled { background-color: #555; }
+        #settingsButton { background-color: #5856D6; flex-grow: 1; font-size: 24px; }
+        #addButton { background-color: #34c759; flex-grow: 1; font-size: 24px; }
+
+        /* --- 4. АТТАР ТІЗІМІ (v13) --- */
+        .list-container { width: 100%; max-width: 320px; display: flex; flex-direction: column; }
+        label {
+            font-weight: 600; font-size: 14px; color: #8e8e93;
+            margin-bottom: 8px; padding-left: 5px;
+        }
+        #sectorList {
+            width: 100%; height: 150px; background-color: #2c2c2e; color: #fff;
+            border: 1px solid #3a3a3c; border-radius: 8px;
+            padding: 10px 10px 10px 35px; font-size: 16px;
+            box-sizing: border-box; overflow-y: auto; margin: 0;
+        }
+        #sectorList li {
+            margin-bottom: 5px;
+            cursor: pointer; /* (v13) Басуға болатынын көрсетеді */
+            transition: color 0.2s;
+        }
+        #sectorList li:hover { color: #0a84ff; }
+
+        /* --- 5. (v12) ОҢ ЖАҚ БҰРЫШ POPUP (⚙️ Настройка) --- */
+        #settingsModal {
+            display: none; position: fixed; top: 20px; right: 20px; width: 280px;
+            background-color: #2c2c2e; border: 1px solid #444; border-radius: 14px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); z-index: 1000;
+            padding: 20px; box-sizing: border-box;
+        }
+        
+        /* --- 6. (v12) ОРТАЛЫҚ POPUP (Жалпы стиль) --- */
+        .modal-center {
+            display: none; position: fixed; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); width: 90%; max-width: 300px;
+            background-color: #3a3a3c; border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); z-index: 2000;
+            padding: 25px; box-sizing: border-box;
+            flex-direction: column; align-items: center; border: 1px solid #555;
+        }
+        
+        /* Жеке стильдер (WIN 🏆) */
+        #winnerModal h2 { margin: 0 0 10px 0; font-size: 32px; color: #FFCC00; }
+        #winnerNumber { font-size: 24px; font-weight: bold; color: #fff; }
+        #winnerName { font-size: 20px; color: #ccc; margin-bottom: 25px; }
+        #closeWinnerModal {
+            width: 100%; padding: 12px; font-size: 18px; font-weight: 600;
+            color: #fff; background-color: #0a84ff; border: none; border-radius: 10px;
+        }
+        
+        /* Жалпы стильдер (Кіріс ұяшықтары) */
+        .modal-field { width: 100%; margin-bottom: 15px; }
+        .modal-field label { 
+            font-size: 14px; color: #8e8e93; margin-bottom: 5px; display: block; 
+        }
+        .modal-field input {
+            width: 100%; padding: 10px; font-size: 16px; background-color: #3a3a3c;
+            border: 1px solid #555; border-radius: 8px; color: #fff; box-sizing: border-box;
+        }
+        #settingsModal .modal-field input { background-color: #2c2c2e; }
+        
+        /* Жалпы стильдер (Батырмалар) */
+        .modal-buttons { display: flex; gap: 10px; width: 100%; }
+        .modal-button {
+            flex-grow: 1; padding: 10px; border: none; border-radius: 8px;
+            font-size: 16px; font-weight: 600; color: #fff;
+        }
+        .modal-button.cancel { background-color: #555; }
+        .modal-button.confirm { background-color: #0a84ff; }
+        .modal-button.delete { background-color: #ff453a; } 
+        
+        .modal-close-btn { /* (X) батырмасы */
+            position: absolute; top: 10px; right: 15px; font-size: 24px;
+            color: #888; cursor: pointer; border: none; background: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="description-container">
+        <input type="text" id="descriptionInput" placeholder="Ойын атауын енгізіңіз...">
+    </div>
+
+    <div id="settingsModal">
+        <button class="modal-close-btn" id="closeSettingsModal">&times;</button>
+        <h3>Жеңімпазды таңдау</h3>
+        <div class="modal-field">
+            <label for="winnerInput">Ұтатын НОМЕР:</label>
+            <input type="number" id="winnerInput" placeholder="Мысалы, 3">
+        </div>
+        <div class="modal-buttons">
+            <button id="settingsCancel" class="modal-button cancel">Болдырмау</button>
+            <button id="settingsConfirm" class="modal-button confirm">Сақтау</button>
+        </div>
+    </div>
+    
+    <div id="addModal" class="modal-center">
+        <button class="modal-close-btn" id="closeAddModal">&times;</button>
+        <h3 style="margin-top:0; margin-bottom: 20px;">Сектор қосу</h3>
+        <div class="modal-field">
+            <label for="nameInput">Аты:</label>
+            <input type="text" id="nameInput" placeholder="Мысалы, Арман">
+        </div>
+        <div class="modal-field">
+            <label for="countInput">Саны (неше рет):</label>
+            <input type="number" id="countInput" value="1" min="1">
+        </div>
+        <div class="modal-buttons">
+            <button id="addCancel" class="modal-button cancel">Болдырмау</button>
+            <button id="addConfirm" class="modal-button confirm">Қосу</button>
+        </div>
+    </div>
+    
+    <div id="winnerModal" class="modal-center">
+        <h2>WIN 🏆</h2>
+        <div id="winnerNumber">№10</div>
+        <div id="winnerName">Сұлтан</div>
+        <button id="closeWinnerModal">Жабу</button>
+    </div>
+    
+    <div id="editModal" class="modal-center">
+        <button class="modal-close-btn" id="closeEditModal">&times;</button>
+        <h3 id="editTitle" style="margin-top:0; margin-bottom: 20px;">Секторды өзгерту</h3>
+        <div class="modal-field">
+            <label for="editNameInput">Жаңа аты:</label>
+            <input type="text" id="editNameInput">
+        </div>
+        <div class="modal-buttons">
+            <button id="editCancel" class="modal-button cancel">Болдырмау</button>
+            <button id="editConfirm" class="modal-button confirm">Сақтау</button>
+        </div>
+        <button id="editDelete" class="modal-button delete" style="width:100%; margin-top: 10px;">
+            Осы секторды ӨШІРУ
+        </button>
+    </div>
+
+    <div class="wheel-container">
+        <div class="ticker"></div>
+        <canvas id="wheelCanvas" width="500" height="500"></canvas>
+    </div>
+
+    <div class="controls">
+        <button id="spinButton" class="control-button">Старт</button>
+        <button id="settingsButton" class="control-button">⚙️</button>
+        <button id="addButton" class="control-button">+</button>
+    </div>
+
+    <div class="list-container">
+        <label for="sectorList">Сектор аттары (Өзгерту үшін атты басыңыз):</label>
+        <ol id="sectorList"></ol>
+    </div>
+    
+    <audio id="tickSound" src="https://actions.google.com/sounds/v1/ui/ticking_clock_short.ogg" preload="auto" loop></audio>
+    <audio id="winSound" src="https://actions.google.com/sounds/v1/cartoon/magic_chime.ogg" preload="auto"></audio>
+
+
+    <script>
+        // --- 1. Негізгі элементтерді алу ---
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const sectorList = document.getElementById('sectorList');
+        const spinButton = document.getElementById('spinButton');
+        const settingsButton = document.getElementById('settingsButton');
+        const addButton = document.getElementById('addButton');
+        
+        // (v12) Настройка Popups
+        const settingsModal = document.getElementById('settingsModal');
+        const closeSettingsModal = document.getElementById('closeSettingsModal');
+        const settingsCancel = document.getElementById('settingsCancel');
+        const settingsConfirm = document.getElementById('settingsConfirm');
+        const winnerInput = document.getElementById('winnerInput');
+        
+        // (v12) Қосу Popups
+        const addModal = document.getElementById('addModal');
+        const closeAddModal = document.getElementById('closeAddModal');
+        const addCancel = document.getElementById('addCancel');
+        const addConfirm = document.getElementById('addConfirm');
+        const nameInput = document.getElementById('nameInput');
+        const countInput = document.getElementById('countInput');
+
+        // (v9) Жеңімпаз Popups
+        const winnerModal = document.getElementById('winnerModal');
+        const winnerNumberEl = document.getElementById('winnerNumber');
+        const winnerNameEl = document.getElementById('winnerName');
+        const closeWinnerModal = document.getElementById('closeWinnerModal');
+        
+        // (v13) Өзгерту Popups
+        const editModal = document.getElementById('editModal');
+        const closeEditModal = document.getElementById('closeEditModal');
+        const editTitle = document.getElementById('editTitle');
+        const editNameInput = document.getElementById('editNameInput');
+        const editCancel = document.getElementById('editCancel');
+        const editConfirm = document.getElementById('editConfirm');
+        const editDelete = document.getElementById('editDelete');
+        let currentEditIndex = -1;
+
+        // (v10) Дыбыстар
+        const tickSound = document.getElementById('tickSound');
+        const winSound = document.getElementById('winSound');
+
+        // (v14) "Описание" - бұл ұяшық тек HTML/CSS-те, оған JS керек емес.
+
+        // --- 2. Негізгі айнымалылар ---
+        let sectors = ["Сұлтан", "Арман", "Бақыт", "Ербол", "Дидар", "Арман"];
+        let visualMap = [];
+        let targetWinnerNumber = null;
+        let isSpinning = false;
+        const colors = [
+            "#FF3B30", "#FF9500", "#FFCC00", "#34C759", "#00C7BE", 
+            "#007AFF", "#5856D6", "#AF52DE", "#FF2D55", "#A2845E"
+        ];
+
+        // --- 3. Негізгі Функционал ---
+        
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function updateAll() {
+            sectorList.innerHTML = '';
+            sectors.forEach((name) => {
+                const li = document.createElement('li');
+                li.textContent = name;
+                sectorList.appendChild(li);
+            });
+            let map = [];
+            for (let i = 1; i <= sectors.length; i++) {
+                map.push(i);
+            }
+            visualMap = shuffleArray(map); 
+            drawWheel();
+        }
+
+        /** Дөңгелекті сызу (v11) */
+        function drawWheel() {
+            const numSectors = sectors.length;
+            if (numSectors === 0) {
+                 ctx.clearRect(0, 0, canvas.width, canvas.height);
+                 return;
+            }
+            const arcSize = (2 * Math.PI) / numSectors;
+            const radius = canvas.width / 2;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < numSectors; i++) {
+                const angle = i * arcSize;
+                ctx.beginPath();
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.moveTo(radius, radius);
+                ctx.arc(radius, radius, radius - 5, angle, angle + arcSize);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.save();
+                ctx.fillStyle = "#fff";
+                ctx.font = "bold 16px Arial"; 
+                ctx.translate(
+                    radius + Math.cos(angle + arcSize / 2) * (radius * 0.8),
+                    radius + Math.sin(angle + arcSize / 2) * (radius * 0.8)
+                );
+                ctx.rotate(angle + arcSize / 2 + Math.PI / 2);
+                const text = visualMap[i].toString(); 
+                ctx.fillText(text, -ctx.measureText(text).width / 2, 0);
+                ctx.restore();
+            }
+        }
+
+        /** "Старт" батырмасы (v10) */
+        spinButton.addEventListener('click', () => {
+            if (isSpinning) return;
+            if (!targetWinnerNumber) {
+                alert("⚙️ батырмасы арқылы алдымен жеңімпаз НОМЕРДІ таңдаңыз!");
+                return;
+            }
+            const numSectors = sectors.length;
+            if (numSectors === 0) return;
+            const targetIndex = visualMap.indexOf(targetWinnerNumber);
+            if (targetIndex === -1) {
+                 alert(`Қате: №${targetWinnerNumber} картадан табылмады.`);
+                 return;
+            }
+            isSpinning = true;
+            spinButton.disabled = true;
+            tickSound.currentTime = 0;
+            tickSound.play();
+            const arcSizeDeg = 360 / numSectors;
+            const targetSectorCenter = (targetIndex * arcSizeDeg) + (arcSizeDeg / 2);
+            const rotationToTarget = 270 - targetSectorCenter;
+            const extraRotations = (5 + Math.floor(Math.random() * 5)) * 360;
+            const totalRotation = extraRotations + rotationToTarget;
+            canvas.style.transform = `rotate(${totalRotation}deg)`;
+            setTimeout(() => {
+                tickSound.pause();
+                winSound.play();
+                isSpinning = false;
+                spinButton.disabled = false;
+                const winnerName = sectors[targetWinnerNumber - 1];
+                winnerNumberEl.textContent = `№${targetWinnerNumber}`;
+                winnerNameEl.textContent = winnerName;
+                winnerModal.style.display = 'flex';
+                const finalRotation = totalRotation % 360;
+                canvas.style.transition = 'none';
+                canvas.style.transform = `rotate(${finalRotation}deg)`;
+                setTimeout(() => {
+                    canvas.style.transition = 'transform 6s cubic-bezier(0.2, 0.8, 0.2, 1)';
+                }, 20);
+            }, 6100); 
+        });
+
+        // --- 4. (v12 & v13) Popup Батырмаларының Логикасы ---
+
+        /** + "Қосу" батырмасы */
+        addButton.addEventListener('click', () => {
+            addModal.style.display = 'flex';
+        });
+        addConfirm.addEventListener('click', () => {
+            const name = nameInput.value.trim();
+            const count = parseInt(countInput.value);
+            if (name && count > 0) {
+                for (let i = 0; i < count; i++) { sectors.push(name); }
+                updateAll();
+                addModal.style.display = 'none';
+                nameInput.value = '';
+                countInput.value = '1';
+            } else { alert("Атын және санын дұрыс енгізіңіз."); }
+        });
+
+        /** ⚙️ "Настройка" батырмасы */
+        settingsButton.addEventListener('click', () => {
+            settingsModal.style.display = 'block';
+        });
+        settingsConfirm.addEventListener('click', () => {
+            const num = parseInt(winnerInput.value);
+            if (num > 0 && num <= sectors.length) {
+                targetWinnerNumber = num;
+                settingsModal.style.display = 'none';
+                winnerInput.value = '';
+            } else { alert(`Дұрыс номер енгізіңіз (1 мен ${sectors.length} арасында).`); }
+        });
+        
+        /** (v13) ТІЗІМДІ БАСУ ЛОГИКАСЫ */
+        sectorList.addEventListener('click', (event) => {
+            if (event.target.tagName === 'LI') {
+                const clickedItem = event.target;
+                const index = Array.from(sectorList.children).indexOf(clickedItem);
+                currentEditIndex = index;
+                const currentName = sectors[index];
+                editTitle.textContent = `Сектор №${index + 1} өзгерту`;
+                editNameInput.value = currentName;
+                editModal.style.display = 'flex';
+            }
+        });
+        
+        editConfirm.addEventListener('click', () => {
+            const newName = editNameInput.value.trim();
+            if (newName && currentEditIndex > -1) {
+                sectors[currentEditIndex] = newName;
+                updateAll();
+                editModal.style.display = 'none';
+                currentEditIndex = -1;
+            } else { alert("Аты бос болмауы керек."); }
+        });
+
+        editDelete.addEventListener('click', () => {
+            if (currentEditIndex > -1) {
+                const nameToDelete = sectors[currentEditIndex];
+                if (confirm(`№${currentEditIndex + 1} ("${nameToDelete}") секторын өшіруге сенімдісіз бе?`)) {
+                    sectors.splice(currentEditIndex, 1);
+                    updateAll();
+                    editModal.style.display = 'none';
+                    currentEditIndex = -1;
+                }
+            }
+        });
+
+        /** Барлық "Жабу" / "Болдырмау" батырмалары */
+        closeSettingsModal.addEventListener('click', () => { settingsModal.style.display = 'none'; });
+        settingsCancel.addEventListener('click', () => { settingsModal.style.display = 'none'; });
+        closeAddModal.addEventListener('click', () => { addModal.style.display = 'none'; });
+        addCancel.addEventListener('click', () => { addModal.style.display = 'none'; });
+        closeWinnerModal.addEventListener('click', () => { winnerModal.style.display = 'none'; });
+        closeEditModal.addEventListener('click', () => { editModal.style.display = 'none'; });
+        editCancel.addEventListener('click', () => { editModal.style.display = 'none'; });
+
+        /** Бет жүктелгенде */
+        window.addEventListener('load', () => { updateAll(); });
+    </script>
+
+</body>
+</html>
